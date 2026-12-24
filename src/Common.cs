@@ -16,7 +16,7 @@ namespace DeskNotes
     static class Product
     {
         public const string Name = "DeskNotes";
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
         public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DeskNotes";
         public const int WM_SHOWALL = 0x8000 + 1, WM_EXITAPP = 0x8000 + 2;
@@ -155,6 +155,28 @@ namespace DeskNotes
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hWnd, int attr, ref int value, int size);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterWindowMessage(string name);
+        [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
+        [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd); // 4 = GW_OWNER
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int index, IntPtr value);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] static extern int SetWindowLong32(IntPtr hWnd, int index, int value);
+
+        // GWLP_HWNDPARENT on a top-level window sets its owner.
+        public static void SetOwner(IntPtr hWnd, IntPtr owner)
+        {
+            if (IntPtr.Size == 8) SetWindowLongPtr64(hWnd, -8, owner);
+            else SetWindowLong32(hWnd, -8, owner.ToInt32());
+        }
+
+        // The desktop window ("Progman"). Windows it owns stay visible when "show desktop" (Win+D) is used.
+        // DESKNOTES_TEST_OWNER lets tests stand in another window, to check recovery when the owner goes away.
+        public static IntPtr DesktopWindow()
+        {
+            string test = Environment.GetEnvironmentVariable("DESKNOTES_TEST_OWNER");
+            long h;
+            if (!string.IsNullOrEmpty(test) && long.TryParse(test, out h) && IsWindow(new IntPtr(h))) return new IntPtr(h);
+            return FindWindow("Progman", null);
+        }
     }
 
     // Draws the app icon, so the tray, the window and the .exe all share one design.

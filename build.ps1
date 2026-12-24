@@ -16,6 +16,15 @@ $refs   = @('/r:System.dll', '/r:System.Core.dll', '/r:System.Drawing.dll',
 New-Item -ItemType Directory -Force $dist | Out-Null
 
 function Invoke-Csc([string]$out, [string[]]$files, [string[]]$extra) {
+    # A running copy locks its .exe, but Windows allows renaming it: move it aside and build a fresh one.
+    if (Test-Path $out) {
+        try { [IO.File]::Open($out, 'Open', 'ReadWrite', 'None').Dispose() }
+        catch {
+            $old = "$out.old"
+            Remove-Item $old -ErrorAction SilentlyContinue
+            if (-not (Test-Path $old)) { Rename-Item $out (Split-Path $old -Leaf) }
+        }
+    }
     # Retry a few times: antivirus may briefly lock a freshly written .exe.
     for ($try = 1; $try -le 5; $try++) {
         & $csc /nologo /target:winexe /optimize+ "/out:$out" @refs @extra @files
@@ -25,7 +34,7 @@ function Invoke-Csc([string]$out, [string[]]$files, [string[]]$extra) {
     throw "Could not build $out. If DeskNotes is running from the dist folder, exit it from the tray and try again."
 }
 
-$appFiles = @((Join-Path $src 'DeskNotes.cs'), $common)
+$appFiles = @((Join-Path $src 'DeskNotes.cs'), (Join-Path $src 'Reminders.cs'), $common)
 
 if (-not (Test-Path $ico)) {
     # First build: compile once, let the app draw its own icon, then compile again with it.
