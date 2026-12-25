@@ -5,7 +5,8 @@ Small, fast, nothing else to install. Works on Windows 10 and 11.
 
 ## Install
 
-Run `DeskNotes-Setup.exe` and click **Install**. You can choose to:
+Download `DeskNotes-Setup.exe` from the [latest release](https://github.com/rzpbcodes/desk-notes/releases/latest),
+run it and click **Install**. You can choose to:
 
 - start DeskNotes when Windows starts
 - add a desktop shortcut
